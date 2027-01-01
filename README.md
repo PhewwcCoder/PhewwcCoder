@@ -7,9 +7,7 @@
 </p>
 
 <picture>
-  <source media="(max-width: 650px) and (prefers-color-scheme: dark)" srcset="./aryan-mobile-dark.svg">
   <source media="(max-width: 650px)" srcset="./aryan-mobile.svg">
-  <source media="(prefers-color-scheme: dark)" srcset="./aryan-dark.svg">
   <img width="100%" src="./aryan.svg" alt="Aryan Ahmad Sharar (@PhewwcCoder), computer science student at BRAC University. I study how to recover skills in pruned language models and build projects like FactoryProof AI and Sol-3. I play chess and speak Bangla, English, and Hindi.">
 </picture>
 
