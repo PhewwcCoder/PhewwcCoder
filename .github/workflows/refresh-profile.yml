@@ -1,0 +1,56 @@
+name: Refresh public profile
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '2-59/5 * * * *'
+  push:
+    branches: [main]
+    paths:
+      - 'README.md'
+      - 'aryan*.svg'
+      - '.github/profile-stats.cjs'
+      - '.github/workflows/refresh-profile.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: profile-stats
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.repository == 'PhewwcCoder/PhewwcCoder' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Read public profile counts and update all layouts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh api users/PhewwcCoder --jq '{login,public_repos,followers,following}' > "$RUNNER_TEMP/public.json"
+          if ! gh api graphql -f query='query {
+            user(login: "PhewwcCoder") {
+              starredRepositories { totalCount }
+              contributionsCollection {
+                contributionCalendar {
+                  totalContributions
+                  weeks { contributionDays { contributionCount } }
+                }
+              }
+            }
+          }' > "$RUNNER_TEMP/activity.json"; then
+            echo '{}' > "$RUNNER_TEMP/activity.json"
+          fi
+          node .github/profile-stats.cjs "$RUNNER_TEMP/public.json" "$RUNNER_TEMP/activity.json"
+      - name: Commit only changed layouts
+        run: |
+          git add -- aryan.svg aryan-dark.svg aryan-mobile.svg aryan-mobile-dark.svg
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m "Refresh public GitHub stats"
+            git push origin HEAD:main
+          fi
